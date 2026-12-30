@@ -1,0 +1,32 @@
+name: Zip APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/zip-apk.yml"
+      - "SmartWordAI-release.apk"
+permissions:
+  contents: write
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Zip APK and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eux
+          ls -l SmartWordAI-release.apk
+          zip -9 SmartWordAI-release.zip SmartWordAI-release.apk
+          ls -l SmartWordAI-release.apk SmartWordAI-release.zip
+          stat -c '%n %s bytes' SmartWordAI-release.apk SmartWordAI-release.zip
+          if gh release view apk-zip >/dev/null 2>&1; then
+            gh release upload apk-zip SmartWordAI-release.zip --clobber
+          else
+            gh release create apk-zip SmartWordAI-release.zip --title "Smart Word AI APK (ZIP)" --notes "ZIP-compressed copy of SmartWordAI-release.apk for easier downloading. Unzip to get the APK."
+          fi
+          gh release view apk-zip
